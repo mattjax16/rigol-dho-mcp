@@ -4,7 +4,7 @@
 **Revision:** 3 — remediation pass; all findings from revision 2 are closed
 **Repository:** rigol-dho-mcp
 **Branch:** `local-ai-tooling`
-**Scope:** `rigol_dho_mcp/server.py`, `rigol_dho_mcp/scpi.py`, `rigol_dho_mcp/cli.py`, `Dockerfile`, `compose.yml`, `.dockerignore`, `.env.example`, `.gitignore`, `pyproject.toml`, `requirements.lock`, `README.md`
+**Scope:** `rigol_dho_mcp/server.py`, `rigol_dho_mcp/scpi.py`, `rigol_dho_mcp/cli.py`, `Dockerfile`, `compose.yaml`, `.dockerignore`, `.env.example`, `.gitignore`, `pyproject.toml`, `requirements.lock`, `README.md`
 
 ---
 
@@ -26,7 +26,7 @@ The one thing that has **not** changed is the deliberate architectural position:
 |---|---|---|---|
 | 1 | SCPI command injection bypasses the `RIGOL_ENABLE_SCPI_RAW` gate | 🔴 High | ✅ Fixed |
 | 2 | No authentication on the HTTP transport | 🟠 Medium-High | ✅ Mitigated by default posture |
-| 3 | Internal network details committed as `compose.yml` defaults | 🟡 Medium | ✅ Fixed |
+| 3 | Internal network details committed as `compose.yaml` defaults | 🟡 Medium | ✅ Fixed |
 | 4 | Container/compose hardening gaps vs. home-lab standards | 🟡 Medium | ✅ Fixed |
 | 5 | Unpinned dependencies and floating base image | 🟡 Medium | ✅ Fixed |
 | 6 | Device-controlled unbounded allocation in the SCPI reader | 🔵 Low-Medium | ✅ Fixed |
@@ -74,7 +74,7 @@ A comment at the type definitions records the rule for future tools: **never int
 
 No authentication was added to the application. Instead the default deployment posture is now safe, and the guidance is specific:
 
-- **`compose.yml` publishes on loopback only:** `"${MCP_BIND_ADDRESS:-127.0.0.1}:${MCP_PORT:-8000}:…"`. LAN exposure is now an explicit opt-in (`MCP_BIND_ADDRESS=0.0.0.0`) rather than the out-of-the-box behaviour.
+- **`compose.yaml` publishes on loopback only:** `"${MCP_BIND_ADDRESS:-127.0.0.1}:${MCP_PORT:-8000}:…"`. LAN exposure is now an explicit opt-in (`MCP_BIND_ADDRESS=0.0.0.0`) rather than the out-of-the-box behaviour.
 - **Traefik labels are provided, commented out,** with the correct middleware guidance — including the trap that matters here: this is a pure-API service, so `authentik_domain@file` forward-auth **will break every MCP client**, because MCP clients cannot complete an interactive browser login. A `basicauth` or bearer-token middleware is the right choice.
 - **README now states plainly that CORS is not access control** and that DNS-rebinding protection is not authentication.
 
@@ -196,7 +196,7 @@ Accepted, not overlooked.
 
 **No built-in authentication.** The server still has none. Loopback-by-default plus proxy guidance makes the *default* safe, but anyone setting `MCP_BIND_ADDRESS=0.0.0.0` without a proxy has an unauthenticated instrument on the LAN. Adding real auth (bearer token middleware in `server.py`) remains the only way to make the application safe standalone. Deliberately not done here: a hand-rolled auth layer in an MCP server is easy to get subtly wrong, and a proxy does it properly.
 
-**`get_waveform` memory amplification.** *Newly identified during remediation.* `mode="memory"` at 50M points builds a Python list of 50M floats — roughly 1.5–2 GB (24 bytes per float object plus 8 bytes per list pointer), from a ~50 MB byte buffer. This is legitimate functionality, so it wasn't capped in code; `mem_limit: 2g` bounds the blast radius and the tradeoff is documented in `compose.yml` and `.env.example`. A future fix would stream and decimate incrementally instead of materialising every sample. **On an exposed endpoint this is a cheap OOM trigger** — another reason not to set `MCP_BIND_ADDRESS=0.0.0.0` unprotected.
+**`get_waveform` memory amplification.** *Newly identified during remediation.* `mode="memory"` at 50M points builds a Python list of 50M floats — roughly 1.5–2 GB (24 bytes per float object plus 8 bytes per list pointer), from a ~50 MB byte buffer. This is legitimate functionality, so it wasn't capped in code; `mem_limit: 2g` bounds the blast radius and the tradeoff is documented in `compose.yaml` and `.env.example`. A future fix would stream and decimate incrementally instead of materialising every sample. **On an exposed endpoint this is a cheap OOM trigger** — another reason not to set `MCP_BIND_ADDRESS=0.0.0.0` unprotected.
 
 **`RIGOL_ENABLE_SCPI_RAW=1` is still arbitrary SCPI.** By design. The gate is now meaningful (finding 1), but enabling it grants exactly what it says.
 

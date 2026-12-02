@@ -103,7 +103,7 @@ This exposes the MCP endpoint at `http://<docker-host>:8000/mcp` (streamable HTT
 
 #### Using Docker Compose
 
-Alternatively, you can use `docker-compose.yml`:
+Alternatively, you can use `compose.yaml`:
 
 ```bash
 # Copy the example environment file and edit it with your scope's IP address:
@@ -129,7 +129,7 @@ docker run -i --rm \
   rigol-dho-mcp
 ```
 
-> The container needs to be able to reach the scope's IP. On Linux the default bridge network usually works fine; if your scope only sits on the host's LAN segment and bridge routing doesn't reach it, add `--network host`. For docker-compose, you can uncomment the `network_mode: "host"` line in `docker-compose.yml`.
+> The container needs to be able to reach the scope's IP. On Linux the default bridge network usually works fine; if your scope only sits on the host's LAN segment and bridge routing doesn't reach it, add `--network host`. For docker-compose, you can uncomment the `network_mode: "host"` line in `compose.yaml`.
 
 ## Using it with an MCP client
 
@@ -183,10 +183,10 @@ When running with **HTTP transport** (Docker or `MCP_TRANSPORT=streamable-http`)
 
 > ⚠️ **Important:** This endpoint has **no authentication mechanism**. Anyone who can reach this port can control your oscilloscope and read waveform data/screenshots.
 
-Because of that, `compose.yml` publishes the port on **loopback only** (`MCP_BIND_ADDRESS=127.0.0.1`) by default. The intended deployment is behind a reverse proxy that adds authentication.
+Because of that, `compose.yaml` publishes the port on **loopback only** (`MCP_BIND_ADDRESS=127.0.0.1`) by default. The intended deployment is behind a reverse proxy that adds authentication.
 
 - To expose it on your LAN anyway, set `MCP_BIND_ADDRESS=0.0.0.0` in `.env` — and be aware that this makes the scope controllable by anyone who can reach the port.
-- To put it behind Traefik, uncomment the labels block in `compose.yml` and drop the `ports:` block.
+- To put it behind Traefik, uncomment the labels block in `compose.yaml` and drop the `ports:` block.
 
 > ⚠️ **Authentik/SSO note:** this is a pure-API service. MCP clients can't complete an interactive browser login, so forward-auth SSO middleware (`authentik_domain@file`) will break every client. Use a non-interactive credential — a `basicauth` or bearer-token middleware — instead.
 
